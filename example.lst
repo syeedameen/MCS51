@@ -1,0 +1,66 @@
+asm51 listing of example.asm
+
+ADDR  CODE          LINE  SOURCE
+                        1  ; example.asm - 8051 demo: send "HELLO" on the serial port, then blink P1.0
+                        2  ; Crystal 11.0592 MHz, UART 9600 baud using Timer 1 in mode 2
+                        3  
+      =0090             4  LED      BIT   P1.0
+      =0030             5  COUNT    DATA  30H
+      =00FD             6  BAUD     EQU   0FDH              ; TH1 reload value for 9600 baud
+                        7  
+0000                    8           ORG   0000H
+0000  02 00 30          9           LJMP  MAIN              ; reset vector
+                       10  
+0030                   11           ORG   0030H
+0030  75 81 5F         12  MAIN:    MOV   SP,#5FH
+0033  75 89 20         13           MOV   TMOD,#20H         ; timer 1, mode 2 (8-bit auto-reload)
+0036  75 8D FD         14           MOV   TH1,#BAUD
+0039  75 98 50         15           MOV   SCON,#50H         ; UART mode 1, receiver on
+003C  D2 8E            16           SETB  TR1
+                       17  
+003E  90 00 67         18           MOV   DPTR,#MSG
+0041  E4               19  SEND:    CLR   A
+0042  93               20           MOVC  A,@A+DPTR         ; read next character from code memory
+0043  60 05            21           JZ    BLINK             ; 0 marks the end of the string
+0045  11 56            22           ACALL PUTC
+0047  A3               23           INC   DPTR
+0048  80 F7            24           SJMP  SEND
+                       25  
+004A  B2 90            26  BLINK:   CPL   LED
+004C  75 30 0A         27           MOV   COUNT,#10
+004F  11 5E            28  WAIT:    ACALL DELAY
+0051  D5 30 FB         29           DJNZ  COUNT,WAIT
+0054  80 F4            30           SJMP  BLINK
+                       31  
+0056  F5 99            32  PUTC:    MOV   SBUF,A
+0058  30 99 FD         33           JNB   TI,$              ; wait until the byte has been sent
+005B  C2 99            34           CLR   TI
+005D  22               35           RET
+                       36  
+005E  7E C8            37  DELAY:   MOV   R6,#200           ; about 50 ms at 11.0592 MHz
+0060  7F 73            38  D1:      MOV   R7,#115
+0062  DF FE            39           DJNZ  R7,$
+0064  DE FA            40           DJNZ  R6,D1
+0066  22               41           RET
+                       42  
+0067  48 45 4C 4C      43  MSG:     DB    "HELLO", 0DH, 0AH, 0
+006B  4F 0D 0A 00 
+                       44  
+                       45           END
+
+SYMBOL TABLE
+
+BAUD                     EQU    00FDH
+BLINK                    label  004AH
+COUNT                    DATA   0030H
+D1                       label  0060H
+DELAY                    label  005EH
+LED                      BIT    0090H
+MAIN                     label  0030H
+MSG                      label  0067H
+PUTC                     label  0056H
+SEND                     label  0041H
+WAIT                     label  004FH
+
+66 bytes of code
+address range 0000H - 006EH
